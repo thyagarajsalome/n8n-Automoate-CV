@@ -75,7 +75,7 @@
     },
     {
       "parameters": {
-        "modelName": "models/gemini-2.5-flash",
+        "modelName": "models/gemini-3.5-flash-lite",
         "options": {
           "temperature": 0.2
         }
@@ -409,22 +409,28 @@
     },
     {
       "parameters": {
-        "chatId": "<TELEGRAM_CHAT_ID>",
-        "text": "=New Verified Job Match Ready for Review\n\nCV Track: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).cv_track }}\nCompany: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).company }}\nRole: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).role }}\nLocation: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).location }} ({{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).work_mode }})\nMatch Score: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).match_score }}/100\nRisk Flags: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).risk_flags }}\n\nReasoning:\n{{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).reasoning }}\n\nTailored CV: https://docs.google.com/document/d/{{ $('Google Drive').item.json.id }}/edit\nJob Link: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).job_url || 'N/A' }}",
-        "additionalFields": {}
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "thyagarajsalome@gmail.com",
+        "subject": "=Tailored CV Ready [{{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).cv_track }}]: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).company }} - {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).role }}",
+        "emailType": "text",
+        "message": "=New Verified Job Match Ready for Review\n\nCV Track: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).cv_track }}\nCompany: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).company }}\nRole: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).role }}\nLocation: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).location }} ({{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).work_mode }})\nMatch Score: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).match_score }}/100\nRisk Flags: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).risk_flags }}\n\nReasoning:\n{{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).reasoning }}\n\nTailored CV: https://docs.google.com/document/d/{{ $('Google Drive').item.json.id }}/edit\nJob Link: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).job_url || 'N/A' }}",
+        "options": {
+          "appendAttribution": false
+        }
       },
       "id": "a1b2c3d4-0008-4000-8000-000000000008",
       "name": "Notify User",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.2,
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
       "position": [
         1280,
         120
       ],
       "credentials": {
-        "telegramApi": {
-          "id": "TELEGRAM_API_CRED_ID",
-          "name": "Telegram Bot"
+        "gmailOAuth2": {
+          "id": "GOOGLE_GMAIL_OAUTH2_CRED_ID",
+          "name": "Google Gmail OAuth2"
         }
       }
     }
