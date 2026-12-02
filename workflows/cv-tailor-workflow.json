@@ -10,7 +10,7 @@
             }
           ]
         },
-        "simple": true,
+        "simple": false,
         "filters": {
           "q": "subject:\"Job Alert\" OR from:jobalerts-noreply@linkedin.com OR from:info@naukri.com OR from:alert@indeed.com OR from:naukrigulf.com OR from:bayt.com OR from:gulftalent.com"
         },
@@ -54,7 +54,7 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Evaluate the following job posting against the candidate's Master CV.\n\n=== JOB ALERT EMAIL ===\nSubject: {{ $('Gmail Trigger').item.json.subject || '' }}\nFrom: {{ $('Gmail Trigger').item.json.from?.text || $('Gmail Trigger').item.json.from || '' }}\nBody:\n{{ $('Gmail Trigger').item.json.text || $('Gmail Trigger').item.json.snippet || '' }}\n\n=== MASTER CV ===\n{{ $json.content || JSON.stringify($json.body || $json) }}",
+        "text": "=Evaluate the following job posting against the candidate's Master CV.\n\n=== JOB ALERT EMAIL ===\nSubject: {{ $('Gmail Trigger').item.json.subject || $('Gmail Trigger').item.json.Subject || '' }}\nFrom: {{ $('Gmail Trigger').item.json.from?.text || $('Gmail Trigger').item.json.From || $('Gmail Trigger').item.json.from || '' }}\nBody:\n{{ $('Gmail Trigger').item.json.text || $('Gmail Trigger').item.json.textAsHtml || $('Gmail Trigger').item.json.snippet || '' }}\n\nExtracted Job Links:\n{{ ((($('Gmail Trigger').item.json.html || '') + ' ' + ($('Gmail Trigger').item.json.text || '')).match(/https?:\\/\\/[^\\s\"'<>()]+/g) || []).filter(u => /linkedin\\.com\\/comm\\/jobs|linkedin\\.com\\/jobs|naukri|indeed|bayt|gulftalent|careers|jobs/i.test(u)).slice(0, 10).join('\\n') }}\n\n=== MASTER CV ===\n{{ $json.content || JSON.stringify($json.body || $json) }}",
         "hasOutputParser": true,
         "messages": {
           "messageValues": [
