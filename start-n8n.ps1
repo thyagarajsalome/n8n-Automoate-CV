@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $projectDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$node22Dir = Join-Path $projectDir 'node22'
-if (Test-Path $node22Dir) {
-  $env:PATH = "$node22Dir;$env:PATH"
+$node24Dir = Join-Path $projectDir 'node24'
+if (Test-Path $node24Dir) {
+  $env:PATH = "$node24Dir;$env:PATH"
 }
 
 $envFile = Join-Path $projectDir '.env'

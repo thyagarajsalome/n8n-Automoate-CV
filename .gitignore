@@ -3,6 +3,7 @@
 !.env.example
 .n8n/
 node22/
+node24/
 n8n-runtime/node_modules/
 tracker/records.json
 *.log

@@ -178,7 +178,7 @@
         "operation": "copy",
         "fileId": {
           "__rl": true,
-          "value": "<CV_TEMPLATE_DOC_ID>",
+          "value": "1-WCjzp4Spy3UmNyeV7Ah67CaUnHfqeu7",
           "mode": "id"
         },
         "name": "=CV [{{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).cv_track }}] - {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).company }} - {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).role }}",
