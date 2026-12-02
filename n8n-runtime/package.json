@@ -1,0 +1,8 @@
+{
+  "name": "n8n-cv-tailor-runtime",
+  "private": true,
+  "description": "Local Node.js runtime for n8n CV Tailoring Pipeline",
+  "dependencies": {
+    "n8n": "latest"
+  }
+}

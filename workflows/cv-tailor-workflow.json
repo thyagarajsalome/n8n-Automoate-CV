@@ -1,0 +1,551 @@
+{
+  "name": "Automated CV Tailoring Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": true,
+        "filters": {
+          "q": "subject:\"Job Alert\" OR from:jobalerts-noreply@linkedin.com OR from:info@naukri.com OR from:alert@indeed.com OR from:naukrigulf.com OR from:bayt.com OR from:gulftalent.com"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -600,
+        200
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GOOGLE_GMAIL_OAUTH2_CRED_ID",
+          "name": "Google Gmail OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "documentURL": "1Lz7U4nqKElZ2dDQkIinodrThSBwgkyBxJ27rheHL5tc"
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Fetch Master CV",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        -360,
+        200
+      ],
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "GOOGLE_DOCS_OAUTH2_CRED_ID",
+          "name": "Google Docs OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Evaluate the following job posting against the candidate's Master CV.\n\n=== JOB ALERT EMAIL ===\nSubject: {{ $('Gmail Trigger').item.json.subject || '' }}\nFrom: {{ $('Gmail Trigger').item.json.from?.text || $('Gmail Trigger').item.json.from || '' }}\nBody:\n{{ $('Gmail Trigger').item.json.text || $('Gmail Trigger').item.json.snippet || '' }}\n\n=== MASTER CV ===\n{{ $json.content || JSON.stringify($json.body || $json) }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are an expert technical recruiter, job-scam analyst, and ATS resume writer. Compare the Job Description against the Master CV.\n\n1. LEGITIMACY CHECK (`is_legitimate` boolean + `risk_flags` string): Set `is_legitimate` to FALSE if the posting shows any scam/fake indicators: requests upfront fees/deposits/training payment or bank/crypto/gift-card info; uses free consumer emails (gmail/yahoo/hotmail) posing as enterprise HR without a verifiable company career/ATS link; WhatsApp/Telegram-only hiring with vague duties; MLM/commission-only/easy-money claims; missing verifiable company name AND missing legitimate job board/company domain URL; or phishing/suspicious short links. Set `risk_flags` to \"None\" if clean, otherwise list the red flags.\n2. TARGET REGION & WORK-MODE CHECK (`location`, `work_mode`, `matches_target_region`): Set `matches_target_region` to TRUE ONLY if the role fits one of these targets: (a) UAE / Dubai (Dubai, Abu Dhabi, Sharjah, UAE), (b) Gulf / GCC countries (Saudi Arabia, Qatar, Kuwait, Bahrain, Oman), (c) Bangalore / Bengaluru firms (India), or (d) Remote / Hybrid work accessible from India or UAE. Set `matches_target_region` to FALSE for on-site roles outside UAE, GCC, and Bangalore (e.g., on-site US/Europe-only).\n3. Compute an honest `match_score` (integer 0-100) reflecting skill, experience, and domain alignment.\n4. Classify `cv_track` as exactly one of: \"Full Stack Web Developer\", \"3D Designer\", or \"Hybrid\".\n5. Extract `company`, `role`, and `job_url` from the job alert email (use \"Unknown Company\", \"Target Role\", or \"\" if missing).\n6. Select the most relevant track/experience from the Master CV and rewrite `summary`, `skills`, `experience`, and `projects` in clean, ATS-friendly plain text tailored to the job description's keywords.\n7. STRICT ANTI-HALLUCINATION GUARDRAIL: You MUST ONLY use companies, job titles, dates, degrees, tools, technologies, projects, and metrics explicitly present in the Master CV. NEVER invent, exaggerate, or fabricate any facts, employers, certifications, or numbers.\n8. Provide a concise 2-3 sentence `reasoning` explaining the match score, legitimacy, and location fit.\n9. Return ONLY valid JSON matching the required output schema."
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Basic LLM Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        -100,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "a1b2c3d4-0003-4000-8000-00000000003a",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        440
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "GEMINI_API_CRED_ID",
+          "name": "Google Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"match_score\": { \"type\": \"integer\", \"minimum\": 0, \"maximum\": 100 },\n    \"is_legitimate\": { \"type\": \"boolean\" },\n    \"risk_flags\": { \"type\": \"string\" },\n    \"location\": { \"type\": \"string\" },\n    \"work_mode\": { \"type\": \"string\", \"enum\": [\"Remote\", \"Hybrid\", \"On-site\", \"Unknown\"] },\n    \"matches_target_region\": { \"type\": \"boolean\" },\n    \"cv_track\": { \"type\": \"string\", \"enum\": [\"Full Stack Web Developer\", \"3D Designer\", \"Hybrid\"] },\n    \"company\": { \"type\": \"string\" },\n    \"role\": { \"type\": \"string\" },\n    \"job_url\": { \"type\": \"string\" },\n    \"summary\": { \"type\": \"string\" },\n    \"skills\": { \"type\": \"string\" },\n    \"experience\": { \"type\": \"string\" },\n    \"projects\": { \"type\": \"string\" },\n    \"reasoning\": { \"type\": \"string\" }\n  },\n  \"required\": [\"match_score\", \"is_legitimate\", \"risk_flags\", \"location\", \"work_mode\", \"matches_target_region\", \"cv_track\", \"company\", \"role\", \"summary\", \"skills\", \"experience\", \"projects\"]\n}"
+      },
+      "id": "a1b2c3d4-0003-4000-8000-00000000003b",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        60,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "match-score-threshold",
+              "leftValue": "={{ Number(($json.output || $json).match_score) }}",
+              "rightValue": 70,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "legitimate-job-check",
+              "leftValue": "={{ Boolean(($json.output || $json).is_legitimate) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "target-region-check",
+              "leftValue": "={{ Boolean(($json.output || $json).matches_target_region) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "IF",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        200
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a1b2c3d4-0004-4000-8000-00000000004b",
+      "name": "Ignore Low Match",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        500,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "copy",
+        "fileId": {
+          "__rl": true,
+          "value": "<CV_TEMPLATE_DOC_ID>",
+          "mode": "id"
+        },
+        "name": "=CV [{{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).cv_track }}] - {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).company }} - {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).role }}",
+        "sameFolder": false,
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "13xXbCOWESvsNjtcr6VMoWkH-NBXIIoLr",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        500,
+        120
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "GOOGLE_DRIVE_OAUTH2_CRED_ID",
+          "name": "Google Drive OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{ $('Google Drive').item.json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "replaceAll",
+              "text": "{{SUMMARY}}",
+              "replaceText": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).summary }}",
+              "matchCase": true
+            },
+            {
+              "action": "replaceAll",
+              "text": "{{SKILLS}}",
+              "replaceText": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).skills }}",
+              "matchCase": true
+            },
+            {
+              "action": "replaceAll",
+              "text": "{{EXPERIENCE}}",
+              "replaceText": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).experience }}",
+              "matchCase": true
+            },
+            {
+              "action": "replaceAll",
+              "text": "{{PROJECTS}}",
+              "replaceText": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).projects }}",
+              "matchCase": true
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Inject Tailored Content",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        760,
+        120
+      ],
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "GOOGLE_DOCS_OAUTH2_CRED_ID",
+          "name": "Google Docs OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1FouwpveLL9_5nM7JJh6YCP7BJkY2vkbaRBXofnldaN0",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $now.toFormat('yyyy-MM-dd') }}",
+            "CV Track": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).cv_track }}",
+            "Company": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).company }}",
+            "Role": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).role }}",
+            "Location": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).location }}",
+            "Work Mode": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).work_mode }}",
+            "Match Score": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).match_score }}",
+            "Job Link": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).job_url }}",
+            "Tailored CV Link": "=https://docs.google.com/document/d/{{ $('Google Drive').item.json.id }}/edit",
+            "Status": "Ready for Review",
+            "Notes": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).reasoning || '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CV Track",
+              "displayName": "CV Track",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Role",
+              "displayName": "Role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Location",
+              "displayName": "Location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Work Mode",
+              "displayName": "Work Mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Match Score",
+              "displayName": "Match Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Job Link",
+              "displayName": "Job Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tailored CV Link",
+              "displayName": "Tailored CV Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0007-4000-8000-000000000007",
+      "name": "Log Application",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1020,
+        120
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GOOGLE_SHEETS_OAUTH2_CRED_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "<TELEGRAM_CHAT_ID>",
+        "text": "=New Verified Job Match Ready for Review\n\nCV Track: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).cv_track }}\nCompany: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).company }}\nRole: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).role }}\nLocation: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).location }} ({{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).work_mode }})\nMatch Score: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).match_score }}/100\nRisk Flags: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).risk_flags }}\n\nReasoning:\n{{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).reasoning }}\n\nTailored CV: https://docs.google.com/document/d/{{ $('Google Drive').item.json.id }}/edit\nJob Link: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).job_url || 'N/A' }}",
+        "additionalFields": {}
+      },
+      "id": "a1b2c3d4-0008-4000-8000-000000000008",
+      "name": "Notify User",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1280,
+        120
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "TELEGRAM_API_CRED_ID",
+          "name": "Telegram Bot"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Master CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Master CV": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "IF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF": {
+      "main": [
+        [
+          {
+            "node": "Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ignore Low Match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Inject Tailored Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inject Tailored Content": {
+      "main": [
+        [
+          {
+            "node": "Log Application",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Application": {
+      "main": [
+        [
+          {
+            "node": "Notify User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "versionId": "a1b2c3d4-ffff-4000-8000-000000000000",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
