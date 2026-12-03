@@ -131,8 +131,8 @@ Run these checks before activating the workflow in production:
 2. **Schema & Gate Validation:**
    - Inspect the output of `Basic LLM Chain` and confirm `Structured Output Parser` produces valid JSON containing `match_score`, `is_legitimate`, `risk_flags`, `location`, `work_mode`, `matches_target_region`, `cv_track`, `company`, `role`, `job_url`, `summary`, `skills`, `experience`, `projects`, and `reasoning`.
 3. **Threshold, Legitimacy & Region Test:**
-   - Test with a legitimate high-match JD (`match_score >= 70`, `is_legitimate = true`, `matches_target_region = true`, e.g., Dubai/UAE, GCC, Bangalore, Hybrid, or Remote) and verify `IF` routes to `Google Drive`.
-   - Test with a low-match JD (`< 70`), a scam/fake JD (`is_legitimate = false`), or an out-of-region on-site JD (`matches_target_region = false`) and verify `IF` routes to `Ignore Low Match`.
+   - Test with a legitimate matching JD (`match_score >= 60`, `is_legitimate = true`, `matches_target_region = true`, e.g., Dubai/UAE, GCC, Bangalore, Hybrid, or Remote) and verify `IF` routes to the True branch.
+   - Test with a low-match JD (`< 60`), a scam/fake JD (`is_legitimate = false`), or an out-of-region on-site JD (`matches_target_region = false`) and verify `IF` routes to `Ignore Low Match`.
 4. **End-to-End Check:**
    - Open the newly created Google Doc in your `Tailored CVs` folder and verify:
      - Zero leftover `{{PLACEHOLDERS}}` (`{{SUMMARY}}`, `{{SKILLS}}`, `{{EXPERIENCE}}`, `{{PROJECTS}}`).
