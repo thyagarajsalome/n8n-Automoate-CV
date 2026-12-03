@@ -12,7 +12,7 @@
         },
         "simple": false,
         "filters": {
-          "q": "subject:\"Job Alert\" OR from:jobalerts-noreply@linkedin.com OR from:info@naukri.com OR from:alert@indeed.com OR from:naukrigulf.com OR from:bayt.com OR from:gulftalent.com"
+          "q": "subject:\"Job Alert\" OR from:jobalerts-noreply@linkedin.com OR from:info@naukri.com OR from:alert@indeed.com OR from:naukrigulf.com OR from:bayt.com OR from:gulftalent.com OR \"naukrigulf.com\""
         },
         "options": {}
       },
@@ -21,8 +21,8 @@
       "type": "n8n-nodes-base.gmailTrigger",
       "typeVersion": 1.2,
       "position": [
-        -600,
-        200
+        -840,
+        100
       ],
       "credentials": {
         "gmailOAuth2": {
@@ -30,6 +30,49 @@
           "name": "Google Gmail OAuth2"
         }
       }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "subject:\"Job Alert\" OR from:jobalerts-noreply@linkedin.com OR from:info@naukri.com OR from:alert@indeed.com OR from:naukrigulf.com OR from:bayt.com OR from:gulftalent.com OR \"naukrigulf.com\""
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-00000000001b",
+      "name": "Gmail Trigger (thyagaraja1983)",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -840,
+        320
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GOOGLE_GMAIL_OAUTH2_ACCOUNT2_CRED_ID",
+          "name": "Google Gmail OAuth2 (thyagaraja1983)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  const subject = j.subject || j.Subject || '';\n  const from = (j.from && j.from.text) ? j.from.text : (j.From || j.from || '');\n  const body = j.text || j.textAsHtml || j.snippet || '';\n  const html = j.html || '';\n  const rawLinks = ((html + ' ' + body).match(/https?:\\/\\/[^\\s\"'<>()]+/g) || []);\n  const jobLinks = rawLinks\n    .filter(u => /linkedin\\.com\\/comm\\/jobs|linkedin\\.com\\/jobs|naukri|naukrigulf|indeed|bayt|gulftalent|careers|jobs/i.test(u))\n    .slice(0, 12)\n    .join('\\n');\n\n  results.push({\n    json: {\n      emailId: j.id || '',\n      subject,\n      from,\n      body,\n      jobLinks,\n    },\n  });\n}\nreturn results;"
+      },
+      "id": "a1b2c3d4-0001-4000-8000-00000000001c",
+      "name": "Normalize Job Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -600,
+        200
+      ]
     },
     {
       "parameters": {
@@ -54,7 +97,7 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Evaluate the following job posting against the candidate's two CV profiles.\n\n=== JOB ALERT EMAIL ===\nSubject: {{ $('Gmail Trigger').item.json.subject || $('Gmail Trigger').item.json.Subject || '' }}\nFrom: {{ $('Gmail Trigger').item.json.from?.text || $('Gmail Trigger').item.json.From || $('Gmail Trigger').item.json.from || '' }}\nBody:\n{{ $('Gmail Trigger').item.json.text || $('Gmail Trigger').item.json.textAsHtml || $('Gmail Trigger').item.json.snippet || '' }}\n\nExtracted Job Links:\n{{ ((($('Gmail Trigger').item.json.html || '') + ' ' + ($('Gmail Trigger').item.json.text || '')).match(/https?:\\/\\/[^\\s\"'<>()]+/g) || []).filter(u => /linkedin\\.com\\/comm\\/jobs|linkedin\\.com\\/jobs|naukri|indeed|bayt|gulftalent|careers|jobs/i.test(u)).slice(0, 10).join('\\n') }}\n\n=== FULL STACK WEB DEVELOPER CV (from Master Doc) ===\n{{ $json.content || JSON.stringify($json.body || $json) }}\n\n=== 3D DESIGNER CV PROFILE ===\nThyagaraja M - 3D Designer, Architectural Visualizer & AutoCAD Draftsman (10+ years experience).\nSkills: Architectural & Interior 3D Design, 3ds Max, V-Ray, AutoCAD, 2D CAD Layouts, Working Drawings, Photoshop Post-Production, Lighting Design, MaxScript Automation, Full Stack Web Development (2024).\nExperience:\n- 3D Designer & Web Developer | Self-Initiated Projects (Jan 2023 - Present)\n- 3D Artist | Eteam (Client: Lowe's India) (Sep 2021 - Nov 2022) - E-commerce 3D visualizations, MaxScript automation, lighting/texturing/rendering.\n- 3D Designer | Dubai Expo 2020 (Aug 2019 - May 2020) - Pavilion design, 3D modeling, CAD drafting, environmental signage.\n- 3D Designer | IMG Worlds of Adventure, Dubai (Nov 2013 - Jun 2017) - Working drawings, 3D spatial models, 2D CAD layouts.\n- Lighting Designer | LET Lighting Design, Dubai (Jun 2012 - Nov 2013) - Architectural/interior lighting schematics & photorealistic illumination.\n- Manufacturing Associate | Cadbury India (Jan 2005 - Dec 2008).\nEducation: BCA (IGNOU), Full Stack Web Development Course (2024), Diploma in CADD (2009), ITI Mechanical (2003).",
+        "text": "=Evaluate the following job posting against the candidate's two CV profiles.\n\n=== JOB ALERT EMAIL ===\nSubject: {{ $('Normalize Job Email').item.json.subject }}\nFrom: {{ $('Normalize Job Email').item.json.from }}\nBody:\n{{ $('Normalize Job Email').item.json.body }}\n\nExtracted Job Links:\n{{ $('Normalize Job Email').item.json.jobLinks }}\n\n=== FULL STACK WEB DEVELOPER CV (from Master Doc) ===\n{{ $json.content || JSON.stringify($json.body || $json) }}\n\n=== 3D DESIGNER CV PROFILE ===\nThyagaraja M - 3D Designer, Architectural Visualizer & AutoCAD Draftsman (10+ years experience).\nSkills: Architectural & Interior 3D Design, 3ds Max, V-Ray, AutoCAD, 2D CAD Layouts, Working Drawings, Photoshop Post-Production, Lighting Design, MaxScript Automation, Full Stack Web Development (2024).\nExperience:\n- 3D Designer & Web Developer | Self-Initiated Projects (Jan 2023 - Present)\n- 3D Artist | Eteam (Client: Lowe's India) (Sep 2021 - Nov 2022) - E-commerce 3D visualizations, MaxScript automation, lighting/texturing/rendering.\n- 3D Designer | Dubai Expo 2020 (Aug 2019 - May 2020) - Pavilion design, 3D modeling, CAD drafting, environmental signage.\n- 3D Designer | IMG Worlds of Adventure, Dubai (Nov 2013 - Jun 2017) - Working drawings, 3D spatial models, 2D CAD layouts.\n- Lighting Designer | LET Lighting Design, Dubai (Jun 2012 - Nov 2013) - Architectural/interior lighting schematics & photorealistic illumination.\n- Manufacturing Associate | Cadbury India (Jan 2005 - Dec 2008).\nEducation: BCA (IGNOU), Full Stack Web Development Course (2024), Diploma in CADD (2009), ITI Mechanical (2003).",
         "hasOutputParser": true,
         "messages": {
           "messageValues": [
@@ -387,6 +430,28 @@
   "pinData": {},
   "connections": {
     "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize Job Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger (thyagaraja1983)": {
+      "main": [
+        [
+          {
+            "node": "Normalize Job Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Job Email": {
       "main": [
         [
           {
