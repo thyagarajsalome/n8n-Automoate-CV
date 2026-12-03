@@ -11,7 +11,8 @@ A self-hosted **n8n** workflow that monitors Gmail for incoming job alert emails
 ├── docker-compose.yml              # Self-hosted n8n service (port 5678, Asia/Kolkata)
 ├── .env.example                    # Environment variables & Google asset ID checklist
 ├── workflows/
-│   └── cv-tailor-workflow.json     # Importable n8n workflow (Nodes 1–8)
+│   ├── cv-tailor-workflow.json         # Gmail Job Alert -> Dual-CV PDF Matcher
+│   └── remote-job-search-workflow.json # 6h Scheduled Remotive + Himalayas Remote Job Search
 ├── templates/
 │   ├── master-cv-template.md       # Unified Master CV (Full-Stack + 3D Design)
 │   └── ats-cv-template.md          # 1-page ATS CV template with {{PLACEHOLDERS}}
