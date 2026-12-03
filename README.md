@@ -20,6 +20,11 @@ A self-hosted **n8n** workflow that monitors Gmail for incoming job alert emails
 │   ├── track.mjs                   # Local Dual-CV application tracker CLI
 │   ├── records.json                # Local JSON tracking ledger
 │   └── job-tracker.csv             # Google Sheets-compatible CSV export
+├── deploy/cloud/
+│   ├── docker-compose.cloud.yml    # 24/7 Caddy HTTPS + n8n Compose stack
+│   ├── Caddyfile                   # Automatic TLS reverse proxy config
+│   ├── setup-oracle-vm.sh          # One-command Oracle Always Free VM setup
+│   └── ORACLE_CLOUD_SETUP.md       # Step-by-step 24/7 Oracle Cloud guide
 └── README.md                       # Setup & verification guide
 ```
 
