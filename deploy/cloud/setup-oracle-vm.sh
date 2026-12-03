@@ -59,8 +59,13 @@ echo "=== [5/6] Starting Caddy + n8n containers ==="
 cd "$SCRIPT_DIR"
 sudo docker compose --env-file "$CLOUD_ENV" -f docker-compose.cloud.yml up -d
 
-echo "Waiting for n8n container to initialize..."
-sleep 15
+echo "Waiting for n8n container to finish migrations..."
+for i in $(seq 1 40); do
+  if sudo docker exec n8n-cv-tailor-cloud wget -qO- http://127.0.0.1:5678/healthz >/dev/null 2>&1; then
+    break
+  fi
+  sleep 3
+done
 
 echo "=== [6/6] Importing both CV workflows into cloud n8n ==="
 sudo docker cp "$REPO_ROOT/workflows/cv-tailor-workflow.json" n8n-cv-tailor-cloud:/tmp/cv-tailor-workflow.json
