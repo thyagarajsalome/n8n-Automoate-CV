@@ -12,7 +12,7 @@
         },
         "simple": false,
         "filters": {
-          "q": "subject:\"Job Alert\" OR from:jobalerts-noreply@linkedin.com OR from:info@naukri.com OR from:alert@indeed.com OR from:naukrigulf.com OR from:bayt.com OR from:gulftalent.com OR \"naukrigulf.com\""
+          "q": "(-subject:\"Ready to Apply\" -subject:\"Remote Match\") (subject:\"Job Alert\" OR from:jobalerts-noreply@linkedin.com OR from:info@naukri.com OR from:alert@indeed.com OR from:naukrigulf.com OR from:bayt.com OR from:gulftalent.com)"
         },
         "options": {}
       },
@@ -42,7 +42,7 @@
         },
         "simple": false,
         "filters": {
-          "q": "subject:\"Job Alert\" OR from:jobalerts-noreply@linkedin.com OR from:info@naukri.com OR from:alert@indeed.com OR from:naukrigulf.com OR from:bayt.com OR from:gulftalent.com OR \"naukrigulf.com\""
+          "q": "(-subject:\"Ready to Apply\" -subject:\"Remote Match\") (subject:\"Job Alert\" OR from:jobalerts-noreply@linkedin.com OR from:info@naukri.com OR from:alert@indeed.com OR from:naukrigulf.com OR from:bayt.com OR from:gulftalent.com)"
         },
         "options": {}
       },
@@ -63,7 +63,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const results = [];\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  const subject = j.subject || j.Subject || '';\n  const from = (j.from && j.from.text) ? j.from.text : (j.From || j.from || '');\n  const body = j.text || j.textAsHtml || j.snippet || '';\n  const html = j.html || '';\n  const rawLinks = ((html + ' ' + body).match(/https?:\\/\\/[^\\s\"'<>()]+/g) || []);\n  const jobLinks = rawLinks\n    .filter(u => /linkedin\\.com\\/comm\\/jobs|linkedin\\.com\\/jobs|naukri|naukrigulf|indeed|bayt|gulftalent|careers|jobs/i.test(u))\n    .slice(0, 12)\n    .join('\\n');\n\n  results.push({\n    json: {\n      emailId: j.id || '',\n      subject,\n      from,\n      body,\n      jobLinks,\n    },\n  });\n}\nreturn results;"
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nif (!Array.isArray(staticData.seenIds)) staticData.seenIds = [];\nconst seen = new Set(staticData.seenIds);\n\nconst results = [];\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  const emailId = String(j.id || '').trim();\n  const subject = String(j.subject || j.Subject || '').trim();\n  const from = (j.from && j.from.text) ? j.from.text : (j.From || j.from || '');\n  const body = String(j.text || j.textAsHtml || j.snippet || '');\n  const html = String(j.html || '');\n\n  // Hard guard: never process our own n8n notification emails or duplicate IDs\n  if (/^(Ready to Apply|Remote Match)/i.test(subject)) continue;\n  if (body.includes('New Verified Job Match Ready for Review')) continue;\n  if (emailId && seen.has(emailId)) continue;\n\n  if (emailId) seen.add(emailId);\n  const rawLinks = ((html + ' ' + body).match(/https?:\\/\\/[^\\s\"'<>()]+/g) || []);\n  const jobLinks = rawLinks\n    .filter(u => /linkedin\\.com\\/comm\\/jobs|linkedin\\.com\\/jobs|naukri|naukrigulf|indeed|bayt|gulftalent|careers|jobs/i.test(u))\n    .slice(0, 12)\n    .join('\\n');\n\n  results.push({\n    json: {\n      emailId,\n      subject,\n      from,\n      body,\n      jobLinks,\n    },\n  });\n}\nstaticData.seenIds = Array.from(seen).slice(-500);\nreturn results;"
       },
       "id": "a1b2c3d4-0001-4000-8000-00000000001c",
       "name": "Normalize Job Email",
