@@ -70,7 +70,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const staticData = $getWorkflowStaticData('global');\nif (!Array.isArray(staticData.seenUrls)) staticData.seenUrls = [];\nconst seen = new Set(staticData.seenUrls);\n\nconst titleRegex = /(full[\\s-]?stack|software\\s+engineer|ai\\s+engineer|genai|product\\s+engineer|web\\s+developer|react|next\\.?js|node\\.?js|typescript|3d\\s+(designer|artist|visualizer)|autocad|3ds\\s*max|v-?ray|three\\.?js|webgl|architectural\\s+visual)/i;\nconst blockedLocRegex = /(us\\s*only|usa\\s*only|united\\s+states\\s+only|canada\\s+only|uk\\s+only|europe\\s+only|eu\\s+only|latam\\s+only|germany|americas\\s+only)/i;\nconst allowedLocRegex = /(worldwide|anywhere|global|remote|india|bangalore|bengaluru|uae|dubai|abu\\s*dhabi|saudi|qatar|gulf|gcc|apac|emea|asia)/i;\n\nconst candidates = [];\nfor (const item of $input.all()) {\n  const jobs = Array.isArray(item.json?.jobs) ? item.json.jobs : [];\n  for (const job of jobs) {\n    const isRemotive = Boolean(job.candidate_required_location !== undefined);\n    const title = (job.title || '').trim();\n    const company = (job.company_name || job.companyName || '').trim();\n    const url = (job.url || job.applicationLink || '').trim();\n    const loc = isRemotive\n      ? (job.candidate_required_location || 'Worldwide')\n      : (Array.isArray(job.locationRestrictions) && job.locationRestrictions.length > 0\n          ? job.locationRestrictions.join(', ')\n          : 'Worldwide');\n    const rawDesc = (job.description || job.excerpt || '').replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim();\n\n    if (!title || !url || seen.has(url)) continue;\n    if (!titleRegex.test(title)) continue;\n    if (blockedLocRegex.test(loc)) continue;\n    if (loc && !allowedLocRegex.test(loc)) continue;\n\n    candidates.push({\n      json: {\n        source: isRemotive ? 'Remotive' : 'Himalayas',\n        title,\n        company: company || 'Unknown Company',\n        location: loc,\n        url,\n        description: rawDesc.slice(0, 4000),\n      },\n    });\n    seen.add(url);\n    if (candidates.length >= 5) break;\n  }\n  if (candidates.length >= 5) break;\n}\n\nstaticData.seenUrls = Array.from(seen).slice(-500);\nreturn candidates;"
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nif (!Array.isArray(staticData.seenUrls)) staticData.seenUrls = [];\nconst seen = new Set(staticData.seenUrls);\n\nconst titleRegex = /(full[\\s-]?stack|software\\s+engineer|ai\\s+engineer|genai|product\\s+engineer|web\\s+developer|react|next\\.?js|node\\.?js|typescript|3d\\s+(designer|artist|visualizer)|autocad|3ds\\s*max|v-?ray|three\\.?js|webgl|architectural\\s+visual)/i;\nconst blockedLocRegex = /(us\\s*only|usa\\s*only|united\\s+states\\s+only|canada\\s+only|uk\\s+only|europe\\s+only|eu\\s+only|latam\\s+only|germany|americas\\s+only)/i;\nconst allowedLocRegex = /(worldwide|anywhere|global|remote|india|bangalore|bengaluru|uae|dubai|abu\\s*dhabi|saudi|qatar|gulf|gcc|apac|emea|asia)/i;\n\nconst candidates = [];\nfor (const item of $input.all()) {\n  const jobs = Array.isArray(item.json?.jobs) ? item.json.jobs : [];\n  for (const job of jobs) {\n    const isRemotive = Boolean(job.candidate_required_location !== undefined);\n    const title = (job.title || '').trim();\n    const company = (job.company_name || job.companyName || '').trim();\n    const url = (job.url || job.applicationLink || '').trim();\n    const normUrl = url.split('?')[0].replace(/\\/+$/, '').toLowerCase();\n    const loc = isRemotive\n      ? (job.candidate_required_location || 'Worldwide')\n      : (Array.isArray(job.locationRestrictions) && job.locationRestrictions.length > 0\n          ? job.locationRestrictions.join(', ')\n          : 'Worldwide');\n    const rawDesc = (job.description || job.excerpt || '').replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim();\n\n    if (!title || !normUrl || seen.has(normUrl)) continue;\n    if (!titleRegex.test(title)) continue;\n    if (blockedLocRegex.test(loc)) continue;\n    if (loc && !allowedLocRegex.test(loc)) continue;\n\n    candidates.push({\n      json: {\n        source: isRemotive ? 'Remotive' : 'Himalayas',\n        title,\n        company: company || 'Unknown Company',\n        location: loc,\n        url,\n        description: rawDesc.slice(0, 4000),\n      },\n    });\n    seen.add(normUrl);\n    if (candidates.length >= 5) break;\n  }\n  if (candidates.length >= 5) break;\n}\n\nstaticData.seenUrls = Array.from(seen).slice(-500);\nreturn candidates;"
       },
       "id": "b1b2c3d4-0005-4000-8000-000000000005",
       "name": "Filter & Deduplicate Jobs",
@@ -225,6 +225,52 @@
     },
     {
       "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "1FouwpveLL9_5nM7JJh6YCP7BJkY2vkbaRBXofnldaN0",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "options": {}
+      },
+      "id": "b1b2c3d4-0008-4000-8000-00000000008c",
+      "name": "Fetch Tracked Jobs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        120
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GOOGLE_SHEETS_OAUTH2_CRED_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const normUrl = (u) => String(u || '').split('?')[0].replace(/\\/+$/, '').toLowerCase().trim();\nconst normKey = (c, r) => (String(c || '') + '|' + String(r || '')).toLowerCase().replace(/\\s+/g, ' ').trim();\n\nconst existingUrls = new Set();\nconst existingKeys = new Set();\nfor (const row of $input.all()) {\n  const j = row.json || {};\n  const u = normUrl(j['Job Link']);\n  if (u) existingUrls.add(u);\n  if (j.Company && j.Role) existingKeys.add(normKey(j.Company, j.Role));\n}\n\nconst feedItems = $('Filter & Deduplicate Jobs').all();\nconst fresh = [];\nconst passed = $('IF').all(0);\nfor (let idx = 0; idx < passed.length; idx++) {\n  const o = passed[idx].json?.output || passed[idx].json || {};\n  const fallback = feedItems[idx]?.json || {};\n  const jobUrl = o.job_url || fallback.url || '';\n  const source = fallback.source || 'Online';\n  const u = normUrl(jobUrl);\n  const k = normKey(o.company, o.role);\n  if (u && existingUrls.has(u)) continue;\n  if (o.company && o.role && o.company !== 'Unknown Company' && existingKeys.has(k)) continue;\n  if (u) existingUrls.add(u);\n  if (o.company && o.role) existingKeys.add(k);\n  fresh.push({ json: { ...o, job_url: jobUrl, source } });\n}\nreturn fresh;"
+      },
+      "id": "b1b2c3d4-0008-4000-8000-00000000008d",
+      "name": "Skip If Already Tracked",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        120
+      ]
+    },
+    {
+      "parameters": {
         "operation": "append",
         "documentId": {
           "__rl": true,
@@ -241,16 +287,16 @@
           "mappingMode": "defineBelow",
           "value": {
             "Date": "={{ $now.toFormat('yyyy-MM-dd') }}",
-            "CV Track": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).cv_track }}",
-            "Company": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).company }}",
-            "Role": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).role }}",
-            "Location": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).location }}",
-            "Work Mode": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).work_mode }}",
-            "Match Score": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).match_score }}",
-            "Job Link": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).job_url || $('Filter & Deduplicate Jobs').item.json.url }}",
-            "Tailored CV Link": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).cv_track === '3D Designer' ? 'https://drive.google.com/file/d/1t2vAgacsYJni5oZO4HZ7Qc8hUp861Dg7/view' : 'https://drive.google.com/file/d/15XMlUuCTagaaIa-JFNRrIw-gWXB4w1ZW/view' }}",
+            "CV Track": "={{ $json.cv_track }}",
+            "Company": "={{ $json.company }}",
+            "Role": "={{ $json.role }}",
+            "Location": "={{ $json.location }}",
+            "Work Mode": "={{ $json.work_mode }}",
+            "Match Score": "={{ $json.match_score }}",
+            "Job Link": "={{ $json.job_url }}",
+            "Tailored CV Link": "={{ $json.cv_track === '3D Designer' ? 'https://drive.google.com/file/d/1t2vAgacsYJni5oZO4HZ7Qc8hUp861Dg7/view' : 'https://drive.google.com/file/d/15XMlUuCTagaaIa-JFNRrIw-gWXB4w1ZW/view' }}",
             "Status": "Ready for Review",
-            "Notes": "={{ '[' + $('Filter & Deduplicate Jobs').item.json.source + '] ' + (($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).reasoning || '') }}"
+            "Notes": "={{ '[' + ($json.source || 'Online') + '] ' + ($json.reasoning || '') }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -362,7 +408,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        720,
+        1200,
         120
       ],
       "credentials": {
@@ -377,7 +423,7 @@
         "operation": "download",
         "fileId": {
           "__rl": true,
-          "value": "={{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).cv_track === '3D Designer' ? '1t2vAgacsYJni5oZO4HZ7Qc8hUp861Dg7' : '15XMlUuCTagaaIa-JFNRrIw-gWXB4w1ZW' }}",
+          "value": "={{ $('Skip If Already Tracked').item.json.cv_track === '3D Designer' ? '1t2vAgacsYJni5oZO4HZ7Qc8hUp861Dg7' : '15XMlUuCTagaaIa-JFNRrIw-gWXB4w1ZW' }}",
           "mode": "id"
         },
         "options": {
@@ -389,7 +435,7 @@
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
-        980,
+        1440,
         120
       ],
       "credentials": {
@@ -404,9 +450,9 @@
         "resource": "message",
         "operation": "send",
         "sendTo": "thyagarajsalome@gmail.com",
-        "subject": "=Remote Match [{{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).cv_track }}]: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).company }} - {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).role }}",
+        "subject": "=Remote Match [{{ $('Skip If Already Tracked').item.json.cv_track }}]: {{ $('Skip If Already Tracked').item.json.company }} - {{ $('Skip If Already Tracked').item.json.role }}",
         "emailType": "text",
-        "message": "=New Verified Online Job Match Ready for Review (Matching PDF Attached)\n\nSource: {{ $('Filter & Deduplicate Jobs').item.json.source }}\nCV Track: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).cv_track }}\nSelected PDF: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).cv_track === '3D Designer' ? '3D Designer.pdf' : 'Full Stack Web Developer.pdf' }}\nCompany: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).company }}\nRole: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).role }}\nLocation: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).location }} ({{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).work_mode }})\nMatch Score: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).match_score }}/100\nRisk Flags: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).risk_flags }}\n\nReasoning:\n{{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).reasoning }}\n\nPDF Link: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).cv_track === '3D Designer' ? 'https://drive.google.com/file/d/1t2vAgacsYJni5oZO4HZ7Qc8hUp861Dg7/view' : 'https://drive.google.com/file/d/15XMlUuCTagaaIa-JFNRrIw-gWXB4w1ZW/view' }}\nJob Link: {{ ($('Basic LLM Chain').item.json.output || $('Basic LLM Chain').item.json).job_url || $('Filter & Deduplicate Jobs').item.json.url }}",
+        "message": "=New Verified Online Job Match Ready for Review (Matching PDF Attached)\n\nSource: {{ $('Skip If Already Tracked').item.json.source }}\nCV Track: {{ $('Skip If Already Tracked').item.json.cv_track }}\nSelected PDF: {{ $('Skip If Already Tracked').item.json.cv_track === '3D Designer' ? '3D Designer.pdf' : 'Full Stack Web Developer.pdf' }}\nCompany: {{ $('Skip If Already Tracked').item.json.company }}\nRole: {{ $('Skip If Already Tracked').item.json.role }}\nLocation: {{ $('Skip If Already Tracked').item.json.location }} ({{ $('Skip If Already Tracked').item.json.work_mode }})\nMatch Score: {{ $('Skip If Already Tracked').item.json.match_score }}/100\nRisk Flags: {{ $('Skip If Already Tracked').item.json.risk_flags }}\n\nReasoning:\n{{ $('Skip If Already Tracked').item.json.reasoning }}\n\nPDF Link: {{ $('Skip If Already Tracked').item.json.cv_track === '3D Designer' ? 'https://drive.google.com/file/d/1t2vAgacsYJni5oZO4HZ7Qc8hUp861Dg7/view' : 'https://drive.google.com/file/d/15XMlUuCTagaaIa-JFNRrIw-gWXB4w1ZW/view' }}\nJob Link: {{ $('Skip If Already Tracked').item.json.job_url || 'N/A' }}",
         "options": {
           "appendAttribution": false,
           "attachmentsUi": {
@@ -423,7 +469,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        1240,
+        1680,
         120
       ],
       "credentials": {
@@ -544,7 +590,7 @@
       "main": [
         [
           {
-            "node": "Log Application",
+            "node": "Fetch Tracked Jobs",
             "type": "main",
             "index": 0
           }
@@ -552,6 +598,28 @@
         [
           {
             "node": "Ignore Low Match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Tracked Jobs": {
+      "main": [
+        [
+          {
+            "node": "Skip If Already Tracked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip If Already Tracked": {
+      "main": [
+        [
+          {
+            "node": "Log Application",
             "type": "main",
             "index": 0
           }
